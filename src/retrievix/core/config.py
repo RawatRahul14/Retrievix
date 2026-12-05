@@ -1,5 +1,6 @@
 # === Modules ===
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
     log_level: str = "INFO"
+    docling_artifacts_path: Path = Path("./models/docling")
 
     openai_api_key: str = Field(default = "", repr = False)
     openai_model: str = "gpt-4o-mini"

@@ -25,7 +25,7 @@ def setup_logging() -> None:
             "standard": {
                 "format": (
                     "%(asctime)s | %(levelname)-8s | "
-                    "%(name)s:%(lineno)d | %(messages)s"
+                    "%(name)s:%(lineno)d | %(message)s"
                 ),
                 "datefmt": "%Y-%m-%d %H:%M:%S",
             },
@@ -48,7 +48,7 @@ def setup_logging() -> None:
         },
     }
 
-    logging.config.dictConfigClass(logging_config)
+    logging.config.dictConfig(logging_config)
 
 def get_logger(name: str) -> logging.Logger:
     """

@@ -8,6 +8,8 @@ from retrievix.core.config import get_settings
 from retrievix.core.logging import get_logger, setup_logging
 from retrievix.api.routes.v1.health import router as health_router
 
+from retrievix.core.database import connect_database, disconnect_database, check_database_health
+
 
 # === Application Setup ===
 settings = get_settings()
@@ -23,7 +25,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     ## === Application Start ===
     logger.info(f"Starting {settings.app_name}...")
 
+    ## === Establishing the Cconnection to the Database ===
+    await connect_database()
+
     yield
+
+    ## === Terminating the connections to the database ===
+    await disconnect_database()
 
     ## === application Shutting Down ===
     logger.info(f"Stopping {settings.app_name}...")
