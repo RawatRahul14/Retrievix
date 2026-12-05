@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
     debug: bool = True
+    log_level: str = "INFO"
 
     openai_api_key: str = Field(default = "", repr = False)
     openai_model: str = "gpt-4o-mini"

@@ -15,10 +15,11 @@ def test_environment_variable_override(monkeypatch):
     monkeypatch.setenv("APP_NAME", "Retrievix-Test")
     monkeypatch.setenv("DEBUG", "false")
 
-    settings = Settings(_env_file=None)
+    settings = Settings(_env_file = None)
 
     assert settings.app_name == "Retrievix-Test"
     assert settings.debug is False
+    assert settings.log_level == "INFO"
 
 
 def test_secrets_are_hidden_from_repr():
