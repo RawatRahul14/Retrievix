@@ -36,7 +36,7 @@ async def disconnect_database() -> None:
     """
     await pool.close()
 
-    logger.iinfo("Postgres connection is closed.")
+    logger.info("Postgres connection is closed.")
 
 # === DataBase Health ===
 async def check_database_health() -> None:

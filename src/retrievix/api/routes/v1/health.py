@@ -50,7 +50,7 @@ async def readiness_check() -> dict[str, str]:
 
         raise HTTPException(
             status_code = status.HTTP_503_SERVICE_UNAVAILABLE,
-            DETAIL = {
+            detail = {
                 "status": "not ready",
                 "database": "not connected"
             }
