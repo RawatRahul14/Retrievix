@@ -1,0 +1,39 @@
+# === Modules ===
+from typing import Annotated, TypedDict
+from uuid import UUID
+from langgraph.graph.message import add_messages
+
+from retrievix.agent.schemas import ContextAnalysis
+
+
+# === Agent State ===
+class AgentState(TypedDict, total = False):
+
+    # === User & Session ===
+    user_id: UUID
+    session_id: UUID
+    active_context_id: UUID | None
+
+    # === User Query ===
+    query: str
+    rewritten_query: str
+
+    # === Context Analysis ===
+    active_context: dict | None
+    recent_messages: list
+    context_analysis: ContextAnalysis
+    candidate_contexts: list
+
+    # === Retrieval ===
+    retrieved_context: str
+    sources: list
+
+    # === Evidence Evaluation ===
+    is_sufficient: bool
+
+    # === Generation ===
+    answer: str
+    citations: list
+
+    # === Conversations ===
+    conversation: Annotated[list, add_messages]
