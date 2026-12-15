@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     postgres_url: str = Field(default = "", repr = False)
     mongodb_url: str = Field(default = "", repr = False)
+    mongodb_database: str = "retrievix"
 
 @lru_cache
 def get_settings():

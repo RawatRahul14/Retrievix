@@ -14,6 +14,11 @@ class AgentState(TypedDict, total = False):
     session_id: UUID
     active_context_id: UUID | None
 
+    # === Context Discovery ===
+    available_contexts: list
+    recent_context_ids: list
+    candidate_contexts: list
+
     # === User Query ===
     query: str
     rewritten_query: str
