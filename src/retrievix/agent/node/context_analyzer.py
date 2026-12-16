@@ -40,6 +40,8 @@ async def context_analyzer_node(
     state.setdefault("available_contexts", [])
     state.setdefault("recent_context_ids", [])
     state.setdefault("candidate_contexts", [])
+    state.setdefault("context_selection", None)
+    state.setdefault("context_analysis", None)
 
     ## === Context Analysis ===
     if not state.get("active_context"):

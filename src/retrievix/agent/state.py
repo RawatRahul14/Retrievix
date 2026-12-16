@@ -3,7 +3,7 @@ from typing import Annotated, TypedDict
 from uuid import UUID
 from langgraph.graph.message import add_messages
 
-from retrievix.agent.schemas import ContextAnalysis
+from retrievix.agent.schemas import ContextAnalysis, ContextSelection
 
 
 # === Agent State ===
@@ -26,8 +26,10 @@ class AgentState(TypedDict, total = False):
     # === Context Analysis ===
     active_context: dict | None
     recent_messages: list
-    context_analysis: ContextAnalysis
-    candidate_contexts: list
+    context_analysis: ContextAnalysis | None
+
+    # === Context Selection ===
+    context_selection: ContextSelection | None
 
     # === Retrieval ===
     retrieved_context: str

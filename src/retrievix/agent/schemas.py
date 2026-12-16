@@ -4,13 +4,6 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
-# === Context Operation ===
-class ContextOperation(str, Enum):
-    REUSE = "reuse"
-    UPDATE = "update"
-    BRANCH = "branch"
-    SWITCH = "switch"
-
 # === User Memory ===
 class UserMemory(BaseModel):
     user_id: UUID
@@ -46,3 +39,17 @@ class ContextAnalysis(BaseModel):
     is_continuation: bool
     is_active_context_sufficient: bool
     confidence: float = Field(ge = 0.0, le = 1.0)
+
+# === Context Operations ===
+class ContextOperation(str, Enum):
+    UPDATE = "update"
+    SWITCH = "switch"
+    BRANCH = "branch"
+    CREATE = "create"
+
+# === Context Selection ===
+class ContextSelection(BaseModel):
+    operation: ContextOperation
+    selected_context_id: UUID | None = None
+    confidence: float = Field(ge = 0.0, le = 1.0)
+    reasoning: str
