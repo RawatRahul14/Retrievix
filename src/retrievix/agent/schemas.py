@@ -53,3 +53,8 @@ class ContextSelection(BaseModel):
     selected_context_id: UUID | None = None
     confidence: float = Field(ge = 0.0, le = 1.0)
     reasoning: str
+
+# === Summary Schema ===
+class ContextSummary(BaseModel):
+    topic: str = Field(description="A concise name for the conversation topic.")
+    summary: str = Field(description="A concise summary of the context so far.")
