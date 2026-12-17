@@ -9,7 +9,7 @@ from retrievix.agent.state import AgentState
 from retrievix.agent.schemas import ContextSelection, ContextOperation
 
 
-# === Settong and Logging Config ===
+# === Settings and Logging Config ===
 settings = get_settings()
 logger = get_logger(__name__)
 
@@ -43,93 +43,71 @@ async def context_selection_node(
         state: AgentState
 ) -> AgentState:
     """
-    Selects the appropriate path
+    Selects the appropriate context operation.
     """
 
-# === System Prompt ===
+    ## === System Prompt ===
     system_prompt = """
 You are the Context Selection component of Retrievix, an agentic knowledge intelligence platform with conversational memory.
-Your responsibility is to determine which context an incoming user message belongs to and select the appropriate context operation.
 
-You will receive:
-- The latest user message.
-- The active context, if one exists.
-- The context analysis produced by the Context Analyzer.
-- A list of candidate contexts discovered by Context Discovery.
+Your responsibility is to determine which context an incoming user message belongs to.
 
-Your task is to select exactly one of the following operations:
+Choose exactly one operation:
 
-1. UPDATE
-Select UPDATE when the incoming message continues the active context and the active context is sufficient to understand it.
+1. UPDATE:
+Continue the active context when the incoming message naturally
+belongs to the ongoing discussion.
 
 Examples:
 - Asking a follow-up question.
-- Requesting further explanation of the current topic.
-- Referring to something discussed in recent messages.
-- Asking for clarification about the active topic.
+- Requesting further explanation.
+- Asking for examples or clarification.
+- Exploring a narrower concept within the current topic.
+- Comparing concepts already related to the current discussion.
 
-The selected_context_id must be the active context ID.
+2. SWITCH:
+Return to an existing context when the user clearly resumes
+an older discussion.
 
-2. SWITCH
-Select SWITCH when the incoming message belongs to an existing context that is different from the active context.
+3. BRANCH:
+Create a separate child context when the incoming message introduces
+a genuinely independent discussion that is meaningfully related
+to the active context.
 
-Examples:
-- Explicitly asking to return to a previously discussed topic.
-- Referring to a subject that clearly matches an existing context.
-- Continuing an older discussion after temporarily discussing another subject.
+A narrower topic or a request for deeper explanation does NOT
+automatically justify creating a branch.
 
-Only select a context that appears in the provided candidate contexts.
-
-The selected_context_id must be the ID of the chosen existing context.
-
-3. BRANCH
-Select BRANCH when the incoming message introduces a distinct but meaningfully related topic that deserves its own context.
-
-Examples:
-- Exploring a specific subtopic in greater depth.
-- Starting a separate discussion closely related to the active topic.
-- Moving from a broad subject into a distinct, focused subject.
-
-The selected_context_id must be the ID of the parent context.
-Prefer the active context as the parent when appropriate.
-Otherwise, use a relevant candidate context.
-
-4. CREATE
-Select CREATE when the incoming message introduces a new topic that does not meaningfully belong to the active context or any existing candidate context.
-
-Examples:
-- Starting an unrelated discussion.
-- Introducing a subject with no meaningful relationship to existing contexts.
-- No suitable existing context can be identified.
-
-The selected_context_id must be null.
+4. CREATE:
+Create a new context when the incoming message is unrelated
+to the active context and existing candidate contexts.
 
 DECISION RULES:
 
-- Use the actual meaning and intent of the message, not merely keyword similarity.
-- Context summaries and recent messages are important evidence.
-- Do not force a message into an existing context just because it shares a few keywords.
-- Do not create a new context when an existing context is clearly relevant.
-- Prefer UPDATE when the active context genuinely supports the incoming message.
-- Prefer SWITCH when an existing context is clearly the intended destination.
-- Prefer BRANCH only when the topic is distinct enough to benefit from independent tracking but remains meaningfully related.
-- Prefer CREATE when no existing context is appropriate.
-- Treat explicit user instructions about returning to or changing topics as strong evidence of intent.
-- Context Analysis is supporting evidence, not an absolute instruction. Evaluate the message and context information yourself.
-- Never invent context IDs, topics, summaries, or relationships.
-- Never select a context that was not provided in the input.
-- If the available information is ambiguous, make the most reasonable conservative decision and reflect uncertainty in confidence.
-- Provide a concise explanation for your decision.
+- Prefer UPDATE when the message naturally continues the active topic.
+- A specific subtopic is not automatically a separate context.
+- Follow-up questions should normally remain in the active context.
+- Prefer SWITCH when an existing candidate is clearly the intended destination.
+- Use BRANCH only when independent context tracking provides meaningful value.
+- Use CREATE only when no existing context is appropriate.
+- Context Analysis is supporting evidence, not an absolute instruction.
+- Evaluate the actual meaning and relationship between topics.
+- Never invent context IDs or select IDs not provided.
+- For UPDATE, selected_context_id must be the active context ID.
+- For SWITCH, selected_context_id must be an existing candidate ID.
+- For BRANCH, selected_context_id must be the parent context ID.
+- For CREATE, selected_context_id must be null.
+- If uncertain, prefer UPDATE when the active context reasonably supports the message.
 
 OUTPUT REQUIREMENTS:
 
 Return a valid ContextSelection object containing:
-- operation: One of UPDATE, SWITCH, BRANCH, or CREATE.
-- selected_context_id: The appropriate existing context ID, or null for CREATE.
-- confidence: A value between 0.0 and 1.0.
-- reasoning: A concise explanation of the decision.
+- operation
+- selected_context_id
+- confidence
+- reasoning
 """
-    # === Human Message ===
+
+    ## === Human Message ===
     human_prompt = f"""
 Incoming User Message:
 {state["query"]}
@@ -150,20 +128,21 @@ Candidate Contexts:
 
     if (
         analysis
-        and analysis.is_active_context_sufficient
+        and analysis.is_continuation
         and active_context_id is not None
     ):
         selection = ContextSelection(
             operation = ContextOperation.UPDATE,
             selected_context_id = active_context_id,
             confidence = analysis.confidence,
-            reasoning  = "The active context is sufficient for the incoming message."
+            reasoning = "The incoming message continues the active conversational topic."
         )
 
         state["context_selection"] = selection
+        logger.info("Selected operation: UPDATE")
         return state
 
-    ## === LLM Invoke ===
+    # === LLM Invoke ===
     selection = await model.ainvoke([
         SystemMessage(content = system_prompt),
         HumanMessage(content = human_prompt)

@@ -1,0 +1,65 @@
+# === Python Modules ===
+from langgraph.graph import StateGraph, END
+from langgraph.checkpoint.mongodb import AsyncMongoDBSaver
+from pymongo import AsyncMongoClient
+
+# === Configuration ===
+from retrievix.core.config import get_settings
+from retrievix.agent.state import AgentState
+
+# === Context Management Nodes ===
+from retrievix.agent.node.context_analyzer import context_analyzer_node
+from retrievix.agent.node.context_discovery import context_discovery_node
+from retrievix.agent.node.context_selection import context_selection_node
+from retrievix.agent.node.context_operation import context_operation_node
+from retrievix.agent.node.context_association import context_association_node
+from retrievix.agent.node.context_summary import context_summary_node
+from retrievix.agent.node.session_update import session_update_node
+
+
+# === Settings ===
+settings = get_settings()
+
+# === Graph Builder ===
+def build_graph(checkpointer):
+
+    workflow = StateGraph(AgentState)
+
+    # === Context Management ===
+    workflow.add_node("context_analyzer", context_analyzer_node)
+    workflow.add_node("context_discovery", context_discovery_node)
+    workflow.add_node("context_selection", context_selection_node)
+    workflow.add_node("context_operation", context_operation_node)
+    workflow.add_node("context_association", context_association_node)
+    workflow.add_node("context_summary", context_summary_node)
+    workflow.add_node("session_update", session_update_node)
+
+    # === Entry Point ===
+    workflow.set_entry_point("context_analyzer")
+
+    # === Context Management Flow ===
+    workflow.add_edge("context_analyzer", "context_discovery")
+    workflow.add_edge("context_discovery", "context_selection")
+    workflow.add_edge("context_selection", "context_operation")
+    workflow.add_edge("context_operation", "context_association")
+    workflow.add_edge("context_association", "context_summary")
+    workflow.add_edge("context_summary", "session_update")
+    workflow.add_edge("session_update", END)
+
+    return workflow.compile(checkpointer = checkpointer)
+
+# === Graph Initialization ===
+async def initialize_graph():
+
+    mongo_client = AsyncMongoClient(settings.mongodb_url)
+
+    checkpointer = AsyncMongoDBSaver(
+        client = mongo_client,
+        db_name = settings.mongodb_database,
+        checkpoint_collection_name = "retrievix_checkpoints",
+        writes_collection_name = "retrievix_checkpoint_writes"
+    )
+
+    graph = build_graph(checkpointer)
+
+    return graph, mongo_client

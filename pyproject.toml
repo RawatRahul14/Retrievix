@@ -56,7 +56,7 @@ dependencies = [
     "langgraph",
     "pydantic",
     "pydantic-settings",
-    "langgraph-checkpoint-mongodb<0.2.0",
+    "langgraph-checkpoint-mongodb==0.2.2",
     "langchain-mongodb",
     "pymongo",
     "fastapi>=0.165.1",
