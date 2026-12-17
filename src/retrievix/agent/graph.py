@@ -1,11 +1,13 @@
 # === Python Modules ===
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.mongodb import AsyncMongoDBSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from pymongo import AsyncMongoClient
 
 # === Configuration ===
 from retrievix.core.config import get_settings
 from retrievix.agent.state import AgentState
+from retrievix.agent.schemas import ContextNode, ContextAnalysis, ContextOperation, ContextSelection, Session
 
 # === Context Management Nodes ===
 from retrievix.agent.node.context_analyzer import context_analyzer_node
@@ -58,6 +60,17 @@ async def initialize_graph():
         db_name = settings.mongodb_database,
         checkpoint_collection_name = "retrievix_checkpoints",
         writes_collection_name = "retrievix_checkpoint_writes"
+    )
+
+    # === Checkpoint Serialization ===
+    checkpointer.serde = JsonPlusSerializer(
+        allowed_msgpack_modules = [
+            ContextNode,
+            ContextAnalysis,
+            ContextOperation,
+            ContextSelection,
+            Session
+        ]
     )
 
     graph = build_graph(checkpointer)

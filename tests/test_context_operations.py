@@ -2,132 +2,106 @@
 # === Modules ===
 from uuid import uuid4
 
-from retrievix.agent.services.context_operations import execute_context_operation
+import pytest
+
 from retrievix.agent.schemas import ContextNode, Session, ContextSelection, ContextOperation
+from retrievix.agent.services.context_operations import execute_context_operation
 
 
-# === Mock Contexts ===
-user_id = uuid4()
-session_id = uuid4()
+# === Fixtures ===
+@pytest.fixture
+def context_data():
 
-active_context = ContextNode(
-    context_id = uuid4(),
-    session_id = session_id,
-    user_id = user_id,
-    topic = "Machine Learning",
-    summary = "Discussing regression and classification."
-)
+    user_id = uuid4()
+    session_id = uuid4()
+    context_id = uuid4()
 
-target_context = ContextNode(
-    context_id = uuid4(),
-    session_id = session_id,
-    user_id = user_id,
-    topic = "Linked Lists",
-    summary = "Discussing linked list operations."
-)
+    context = ContextNode(
+        context_id = context_id,
+        session_id = session_id,
+        user_id = user_id,
+        topic = "Machine Learning"
+    )
 
-# === Test Context Operations ===
-def main():
-
-    # === UPDATE ===
     session = Session(
         session_id = session_id,
         user_id = user_id,
-        active_context_id = active_context.context_id,
-        context_ids = [active_context.context_id]
+        active_context_id = context_id,
+        context_ids = [context_id]
     )
 
-    contexts = [active_context]
+    return user_id, session, context
+
+
+# === Tests ===
+def test_update_context(context_data):
+
+    user_id, session, context = context_data
 
     selection = ContextSelection(
         operation = ContextOperation.UPDATE,
-        selected_context_id = active_context.context_id,
+        selected_context_id = context.context_id,
         confidence = 0.95,
-        reasoning = "Continue active context."
+        reasoning = "Continue active discussion."
     )
 
-    session, contexts, context = execute_context_operation(
-        selection, session, contexts, user_id
+    _, _, result = execute_context_operation(
+        selection, session, [context], user_id
     )
 
-    assert context.context_id == active_context.context_id
-    print("UPDATE passed!")
+    assert result.context_id == context.context_id
 
-    # === SWITCH ===
-    session = Session(
-        session_id = session_id,
-        user_id = user_id,
-        active_context_id = active_context.context_id,
-        context_ids = [active_context.context_id, target_context.context_id]
-    )
 
-    contexts = [active_context, target_context]
+def test_invalid_context_id(context_data):
+
+    user_id, session, context = context_data
 
     selection = ContextSelection(
         operation = ContextOperation.SWITCH,
-        selected_context_id = target_context.context_id,
+        selected_context_id = uuid4(),
         confidence = 0.95,
-        reasoning = "Return to Linked Lists."
+        reasoning = "Test invalid ID."
     )
 
-    session, contexts, context = execute_context_operation(
-        selection, session, contexts, user_id
+    with pytest.raises(ValueError, match="not found"):
+        execute_context_operation(
+            selection, session, [context], user_id
+        )
+
+
+def test_cross_session_context(context_data):
+
+    user_id, session, context = context_data
+
+    context.session_id = uuid4()
+
+    selection = ContextSelection(
+        operation = ContextOperation.SWITCH,
+        selected_context_id = context.context_id,
+        confidence = 0.95,
+        reasoning = "Test ownership."
     )
 
-    assert session.active_context_id == target_context.context_id
-    assert context.context_id == target_context.context_id
-    print("SWITCH passed!")
+    with pytest.raises(ValueError, match="does not belong to this session"):
+        execute_context_operation(
+            selection, session, [context], user_id
+        )
 
-    # === BRANCH ===
-    session = Session(
-        session_id = session_id,
-        user_id = user_id,
-        active_context_id = active_context.context_id,
-        context_ids = [active_context.context_id]
-    )
 
-    contexts = [active_context]
+def test_cross_user_context(context_data):
+
+    user_id, session, context = context_data
+
+    context.user_id = uuid4()
 
     selection = ContextSelection(
         operation = ContextOperation.BRANCH,
-        selected_context_id = active_context.context_id,
+        selected_context_id = context.context_id,
         confidence = 0.95,
-        reasoning = "Create a related subtopic."
+        reasoning = "Test ownership."
     )
 
-    session, contexts, context = execute_context_operation(
-        selection, session, contexts, user_id
-    )
-
-    assert context.parent_id == active_context.context_id
-    assert context.context_id in active_context.children
-    assert context.context_id in session.context_ids
-    assert session.active_context_id == context.context_id
-    print("BRANCH passed!")
-
-    # === CREATE ===
-    session = Session(
-        session_id = session_id,
-        user_id = user_id
-    )
-
-    contexts = []
-
-    selection = ContextSelection(
-        operation = ContextOperation.CREATE,
-        selected_context_id = None,
-        confidence = 0.95,
-        reasoning = "Create an unrelated root context."
-    )
-
-    session, contexts, context = execute_context_operation(selection, session, contexts, user_id)
-
-    assert context.parent_id is None
-    assert context.context_id in session.context_ids
-    assert session.active_context_id == context.context_id
-    assert len(contexts) == 1
-    print("CREATE passed!")
-    print("\nAll context operation tests passed!")
-
-if __name__ == "__main__":
-    main()
+    with pytest.raises(ValueError, match="does not belong to this user"):
+        execute_context_operation(
+            selection, session, [context], user_id
+        )

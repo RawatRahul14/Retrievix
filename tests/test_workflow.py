@@ -64,6 +64,7 @@ async def main():
         print("Summary:", result["active_context"].summary)
         print("Message IDs:", result["active_context"].message_ids)
         print("Active Context ID:", result["active_context_id"])
+        assert isinstance(result["active_context"], ContextNode)
 
         assert result["active_context"] is not None
         assert result["active_context"].summary
@@ -87,6 +88,7 @@ async def main():
         print("Summary:", result2["active_context"].summary)
         print("Message IDs:", result2["active_context"].message_ids)
         print("Active Context ID:", result2["active_context_id"])
+        assert isinstance(result2["active_context"], ContextNode)
 
         # === Context Selection Diagnostics ===
         print("\n=== Context Selection Diagnostics ===")
@@ -112,6 +114,7 @@ async def main():
 
         assert restored_state.values["active_context_id"] == result2["active_context_id"]
         assert restored_state.values["active_context"].context_id == result2["active_context_id"]
+        assert isinstance(restored_state.values["active_context"], ContextNode)
 
         print("\nMongoDB checkpoint persistence verified!")
         print("All workflow tests passed!")

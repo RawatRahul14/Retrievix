@@ -57,7 +57,8 @@ def test_context_discovery():
         query = "How do I implement a linked list?",
         contexts = contexts,
         active_context_id = active_context_id,
-        recent_context_ids = recent_context_ids
+        recent_context_ids = recent_context_ids,
+        recent_limit = 2
     )
 
     print("\nDiscovered Contexts:")

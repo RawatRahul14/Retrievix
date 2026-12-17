@@ -78,7 +78,7 @@ def discover_candidate_contexts(
     selected_ids: set = set()
 
     ## === Recent Context ===
-    for context_id in recent_context_ids:
+    for context_id in recent_context_ids[:recent_limit]:
 
         context = context_lookup.get(context_id)
 

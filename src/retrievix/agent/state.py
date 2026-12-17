@@ -16,7 +16,6 @@ class AgentState(TypedDict, total = False):
     message_id: UUID
 
     # === Context Discovery ===
-    available_contexts: list
     recent_context_ids: list
     candidate_contexts: list
 
@@ -25,7 +24,7 @@ class AgentState(TypedDict, total = False):
     rewritten_query: str
 
     # === Context Analysis ===
-    active_context: dict | None
+    active_context: ContextNode | None
     recent_messages: list
     context_analysis: ContextAnalysis | None
 
