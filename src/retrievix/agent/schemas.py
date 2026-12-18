@@ -62,3 +62,13 @@ class ContextSummary(BaseModel):
 # === Query Contextualization ===
 class QueryRewrite(BaseModel):
     rewritten_query: str
+
+# === Evidence Evaluation ===
+class EvidenceEvaluation(BaseModel):
+    is_sufficient: bool
+    reasoning: str
+
+# === Answer Generation ===
+class GeneratedAnswer(BaseModel):
+    answer: str
+    cited_chunk_ids: list[int]

@@ -19,6 +19,10 @@ from retrievix.agent.node.context_summary import context_summary_node
 from retrievix.agent.node.session_update import session_update_node
 
 from retrievix.agent.node.query_contextualizer import query_contextualizer_node
+from retrievix.agent.node.retrieval import retrieval_node
+from retrievix.agent.node.evidence_evaluation import evidence_evaluation_node
+from retrievix.agent.node.answer_generation import answer_generation_node
+from retrievix.agent.node.insufficient_evidence import insufficient_evidence_node
 
 
 # === Settings ===
@@ -39,6 +43,13 @@ def route_context_analysis(state: AgentState) -> str:
 
     return "context_discovery"
 
+# === Answer Routing ===
+def route_evidence(state: AgentState) -> str:
+    if state["is_sufficient"]:
+        return "answer_generation"
+
+    return "insufficient_evidence"
+
 # === Graph Builder ===
 def build_graph(checkpointer):
 
@@ -54,6 +65,10 @@ def build_graph(checkpointer):
     workflow.add_node("session_update", session_update_node)
 
     workflow.add_node("query_contextualizer", query_contextualizer_node)
+    workflow.add_node("retrieval", retrieval_node)
+    workflow.add_node("evidence_evaluation", evidence_evaluation_node)
+    workflow.add_node("answer_generation", answer_generation_node)
+    workflow.add_node("insufficient_evidence", insufficient_evidence_node)
 
     # === Entry Point ===
     workflow.set_entry_point("context_analyzer")
@@ -72,7 +87,19 @@ def build_graph(checkpointer):
     workflow.add_edge("context_operation", "context_association")
     workflow.add_edge("context_association", "context_summary")
     workflow.add_edge("context_summary", "session_update")
-    workflow.add_edge("session_update", END)
+    workflow.add_edge("session_update", "query_contextualizer")
+    workflow.add_edge("query_contextualizer", "retrieval")
+    workflow.add_edge("retrieval", "evidence_evaluation")
+    workflow.add_conditional_edges(
+        "evidence_evaluation",
+        route_evidence,
+        {
+            "answer_generation": "answer_generation",
+            "insufficient_evidence": "insufficient_evidence"
+        }
+    )
+    workflow.add_edge("answer_generation", END)
+    workflow.add_edge("insufficient_evidence", END)
 
     return workflow.compile(checkpointer = checkpointer)
 

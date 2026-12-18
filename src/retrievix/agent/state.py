@@ -31,10 +31,6 @@ class AgentState(TypedDict, total = False):
     # === Context Selection ===
     context_selection: ContextSelection | None
 
-    # === Retrieval ===
-    retrieved_context: str
-    sources: list
-
     # === Memory ===
     session: Session | None
     available_contexts: list[ContextNode]
