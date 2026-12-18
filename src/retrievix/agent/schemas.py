@@ -58,3 +58,7 @@ class ContextSelection(BaseModel):
 class ContextSummary(BaseModel):
     topic: str = Field(description="A concise name for the conversation topic.")
     summary: str = Field(description="A concise summary of the context so far.")
+
+# === Query Contextualization ===
+class QueryRewrite(BaseModel):
+    rewritten_query: str

@@ -18,9 +18,26 @@ from retrievix.agent.node.context_association import context_association_node
 from retrievix.agent.node.context_summary import context_summary_node
 from retrievix.agent.node.session_update import session_update_node
 
+from retrievix.agent.node.query_contextualizer import query_contextualizer_node
+
 
 # === Settings ===
 settings = get_settings()
+
+# === Conditional Edge ===
+# === Conditional Routing ===
+def route_context_analysis(state: AgentState) -> str:
+    """
+    Routes execution based on active context sufficiency.
+
+    Skips context discovery when the active context is sufficient.
+    Otherwise, proceeds to context discovery.
+    """
+
+    if state["context_analysis"].is_active_context_sufficient:
+        return "context_selection"
+
+    return "context_discovery"
 
 # === Graph Builder ===
 def build_graph(checkpointer):
@@ -36,11 +53,20 @@ def build_graph(checkpointer):
     workflow.add_node("context_summary", context_summary_node)
     workflow.add_node("session_update", session_update_node)
 
+    workflow.add_node("query_contextualizer", query_contextualizer_node)
+
     # === Entry Point ===
     workflow.set_entry_point("context_analyzer")
 
     # === Context Management Flow ===
-    workflow.add_edge("context_analyzer", "context_discovery")
+    workflow.add_conditional_edges(
+        "context_analyzer",
+        route_context_analysis,
+        {
+            "context_discovery": "context_discovery",
+            "context_selection": "context_selection"
+        }
+    )
     workflow.add_edge("context_discovery", "context_selection")
     workflow.add_edge("context_selection", "context_operation")
     workflow.add_edge("context_operation", "context_association")

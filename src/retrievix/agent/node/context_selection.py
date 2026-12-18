@@ -126,6 +126,20 @@ Candidate Contexts:
     analysis = state.get("context_analysis")
     active_context_id = state.get("active_context_id")
 
+        # === First Message Decision ===
+    if active_context_id is None and not state.get("candidate_contexts"):
+
+        selection = ContextSelection(
+            operation = ContextOperation.CREATE,
+            selected_context_id = None,
+            confidence = 1.0,
+            reasoning = "No active or candidate context exists. A new context must be created."
+        )
+
+        state["context_selection"] = selection
+        logger.info("Selected operation: CREATE")
+        return state
+
     if (
         analysis
         and analysis.is_continuation
