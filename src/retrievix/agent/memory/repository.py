@@ -262,3 +262,38 @@ class MemoryRepository:
         messages = await cursor.to_list(length = limit)
 
         return list(reversed(messages))
+
+    
+    ## === Create User ===
+    async def create_user(
+        self,
+        user_id: UUID
+    ) -> UserMemory:
+
+        user_id = str(user_id)
+
+        document = {
+            "_id": user_id,
+            "user_id": user_id,
+            "created_at": datetime.now(timezone.utc),
+            "metadata": {}
+        }
+
+        await self.users.insert_one(document)
+
+        return UserMemory.model_validate(document)
+
+    ## === Retrieve All Users ===
+    async def get_users(self) -> list[UserMemory]:
+
+        cursor = self.users.find().sort(
+            "created_at",
+            DESCENDING
+        )
+
+        documents = await cursor.to_list(length = None)
+
+        return [
+            UserMemory.model_validate(document)
+            for document in documents
+        ]

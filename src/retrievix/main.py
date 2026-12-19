@@ -11,6 +11,8 @@ from retrievix.core.logging import get_logger, setup_logging
 from retrievix.api.routes.v1.health import router as health_router
 from retrievix.api.routes.v1.session import router as session_router
 from retrievix.api.services.session import SessionService
+from retrievix.api.routes.v1.user import router as user_router
+from retrievix.api.services.user import UserService
 
 from retrievix.agent.memory.repository import MemoryRepository
 
@@ -44,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     ## === Initializing Application Services ===
     app.state.mongo_client = mongo_client
     app.state.memory_repository = memory_repository
+    app.state.user_service = UserService(memory_repository)
     app.state.session_service = SessionService(memory_repository)
 
     yield
@@ -70,5 +73,9 @@ app.include_router(health_router)
 
 app.include_router(
     session_router,
+    prefix = "/api/v1"
+)
+app.include_router(
+    user_router,
     prefix = "/api/v1"
 )
