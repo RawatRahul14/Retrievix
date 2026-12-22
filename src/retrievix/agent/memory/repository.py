@@ -119,29 +119,6 @@ class MemoryRepository:
 
         return session
 
-        ## === Retrieve Session ===
-    async def get_session(
-        self,
-        user_id: UUID,
-        session_id: UUID
-    ) -> Session | None:
-
-        print("Database:", self.sessions.database.name)
-        print("Collection:", self.sessions.name)
-        print("User ID:", str(user_id))
-        print("Session ID:", str(session_id))
-
-        document = await self.sessions.find_one({
-            "user_id": str(user_id),
-            "session_id": str(session_id)
-        })
-
-        print("Found document:", document)
-
-        if document is None:
-            return None
-
-        return Session.model_validate(document)
     ## === Retrieve Session ===
     async def get_session(
         self,
@@ -206,16 +183,18 @@ class MemoryRepository:
             upsert = True
         )
 
-    ## === Message Operations ===
     async def save_message(
         self,
         user_id: UUID,
         session_id: UUID,
-        context_id: UUID,
+        context_id: UUID | None,
         role: str,
         content: str,
-        message_id: UUID | None = None
-    ) -> UUID:
+        message_id: UUID | None = None,
+        sources: list | None = None,
+        citations: list | None = None,
+        active_context: dict | None = None
+    ) -> tuple[UUID, datetime]:
 
         message_id = message_id or uuid4()
 
@@ -224,10 +203,13 @@ class MemoryRepository:
             "message_id": str(message_id),
             "user_id": str(user_id),
             "session_id": str(session_id),
-            "context_id": str(context_id),
+            "context_id": str(context_id) if context_id else None,
             "role": role,
             "content": content,
-            "created_at": datetime.now(timezone.utc)
+            "created_at": datetime.now(timezone.utc),
+            "sources": sources or [],
+            "citations": citations or [],
+            "active_context": active_context
         }
 
         await self.messages.replace_one(
@@ -236,7 +218,7 @@ class MemoryRepository:
             upsert = True
         )
 
-        return message_id
+        return message_id, document["created_at"]
 
     async def get_recent_messages(
         self,
@@ -297,3 +279,64 @@ class MemoryRepository:
             UserMemory.model_validate(document)
             for document in documents
         ]
+
+    ## === Retrieve User Sessions ===
+    async def list_sessions(
+        self,
+        user_id: UUID,
+        cursor: str | None = None,
+        limit: int = 25
+    ) -> tuple[list[Session], str | None, bool]:
+
+        query = {
+            "user_id": str(user_id)
+        }
+
+        if cursor is not None:
+            query["session_id"] = {"$lt": cursor}
+
+        sessions_cursor = (
+            self.sessions
+            .find(query)
+            .sort("session_id", DESCENDING)
+            .limit(limit + 1)
+        )
+
+        documents = await sessions_cursor.to_list(length = limit + 1)
+
+        has_more = len(documents) > limit
+
+        documents = documents[:limit]
+
+        sessions = [
+            Session.model_validate(document)
+            for document in documents
+        ]
+
+        next_cursor = (
+            str(sessions[-1].session_id)
+            if has_more and sessions
+            else None
+        )
+
+        return sessions, next_cursor, has_more
+
+    ## === Retrieve Session Messages ===
+    async def get_session_messages(
+        self,
+        user_id: UUID,
+        session_id: UUID
+    ) -> list[dict]:
+
+        cursor = (
+            self.messages
+            .find({
+                "user_id": str(user_id),
+                "session_id": str(session_id)
+            })
+            .sort("created_at", ASCENDING)
+        )
+
+        messages = await cursor.to_list(length = None)
+
+        return messages

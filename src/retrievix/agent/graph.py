@@ -104,9 +104,7 @@ def build_graph(checkpointer):
     return workflow.compile(checkpointer = checkpointer)
 
 # === Graph Initialization ===
-async def initialize_graph():
-
-    mongo_client = AsyncMongoClient(settings.mongodb_url)
+async def initialize_graph(mongo_client: AsyncMongoClient):
 
     checkpointer = AsyncMongoDBSaver(
         client = mongo_client,
@@ -128,4 +126,4 @@ async def initialize_graph():
 
     graph = build_graph(checkpointer)
 
-    return graph, mongo_client
+    return graph

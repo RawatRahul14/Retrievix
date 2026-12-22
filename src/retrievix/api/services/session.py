@@ -15,7 +15,7 @@ class SessionService:
     async def create_session(
         self,
         user_id: UUID,
-        metadata: dict | None = None
+        title: str | None = None
     ) -> Session:
 
         ## === Initialize User ===
@@ -30,13 +30,12 @@ class SessionService:
         )
 
         ## === Save Metadata ===
-        if metadata:
-            session.metadata = metadata
+        if title:
+            session.metadata = {"title": title}
             await self.repository.save_session(session)
 
         return session
 
-    
     ## === Retrieve Session ===
     async def get_session(
         self,
@@ -48,3 +47,32 @@ class SessionService:
             user_id = user_id,
             session_id = session_id
         )
+
+    ## === Retrieve User Sessions ===
+    async def list_sessions(
+        self,
+        user_id: UUID,
+        cursor: str | None = None,
+        limit: int = 25
+    ) -> dict:
+
+        sessions, next_cursor, has_more = (
+            await self.repository.list_sessions(
+                user_id = user_id,
+                cursor = cursor,
+                limit = limit
+            )
+        )
+
+        session_data = []
+
+        for session in sessions:
+            data = session.model_dump()
+            data["title"] = session.metadata.get("title")
+            session_data.append(data)
+
+        return {
+            "sessions": session_data,
+            "next_cursor": next_cursor,
+            "has_more": has_more
+        }

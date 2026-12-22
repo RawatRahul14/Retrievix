@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pymongo import AsyncMongoClient
 
 from retrievix.core.config import get_settings
@@ -13,10 +14,14 @@ from retrievix.api.routes.v1.session import router as session_router
 from retrievix.api.services.session import SessionService
 from retrievix.api.routes.v1.user import router as user_router
 from retrievix.api.services.user import UserService
+from retrievix.api.services.message import MessageService
+from retrievix.api.routes.v1.message import router as message_router
 
 from retrievix.agent.memory.repository import MemoryRepository
 
 from retrievix.core.database import connect_database, disconnect_database
+
+from retrievix.agent.graph import initialize_graph
 
 
 # === Application Setup ===
@@ -42,12 +47,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     memory_repository = MemoryRepository(mongo_database)
     await memory_repository.initialize_indexes()
+    ## === Initializing Agent Graph ===
+    graph = await initialize_graph(mongo_client)
 
     ## === Initializing Application Services ===
     app.state.mongo_client = mongo_client
     app.state.memory_repository = memory_repository
     app.state.user_service = UserService(memory_repository)
     app.state.session_service = SessionService(memory_repository)
+    app.state.message_service = MessageService(memory_repository, graph)
+    app.state.graph = graph
 
     yield
 
@@ -67,6 +76,16 @@ app = FastAPI(
     lifespan = lifespan
 )
 
+# === CORS Configuration ===
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins = [
+        "http://localhost:5173",
+    ],
+    allow_credentials = True,
+    allow_methods = ["*"],
+    allow_headers = ["*"]
+)
 
 # === Register API Routers ===
 app.include_router(health_router)
@@ -77,5 +96,9 @@ app.include_router(
 )
 app.include_router(
     user_router,
+    prefix = "/api/v1"
+)
+app.include_router(
+    message_router,
     prefix = "/api/v1"
 )
