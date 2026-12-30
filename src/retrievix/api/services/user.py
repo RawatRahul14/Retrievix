@@ -1,5 +1,5 @@
 # === Modules ===
-from uuid import UUID
+from uuid import uuid4
 
 from retrievix.agent.memory.repository import MemoryRepository
 from retrievix.agent.schemas import UserMemory
@@ -15,10 +15,10 @@ class UserService:
     ## === Create User ===
     async def create_user(
         self,
-        user_id: UUID
+        nickname: str
     ) -> UserMemory:
 
-        return await self.repository.create_user(user_id)
+        return await self.repository.create_user(uuid4(), nickname=nickname)
 
     ## === Retrieve Users ===
     async def get_users(self) -> list[UserResponse]:
@@ -36,6 +36,7 @@ class UserService:
             responses.append(
                 UserResponse(
                     user_id = user.user_id,
+                    nickname = user.nickname,
                     created_at = user.created_at,
                     session_count = session_count
                 )

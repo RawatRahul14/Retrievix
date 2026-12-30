@@ -15,6 +15,7 @@ async def retrieve_chunks(
         search_query: str,
         top_k: int = 5,
         document_id: int | None = None,
+        document_ids: list[int] | None = None,
         similarity_threshold: float = 0.60
 ) -> list[RetrievalResult]:
     """
@@ -32,6 +33,12 @@ async def retrieve_chunks(
 
     if not -1.0 <= similarity_threshold <= 1.0:
         raise ValueError("`similarity_threshold` must be between -1.0 and 1.0")
+
+    if document_ids is not None:
+        if any(value <= 0 for value in document_ids):
+            raise ValueError("Document IDs must be positive.")
+        if not document_ids:
+            return []
 
     ## === Query Embedding ===
     query_embedding = await asyncio.to_thread(
@@ -53,6 +60,7 @@ async def retrieve_chunks(
         JOIN documents AS d
             ON c.document_id = d.id
         WHERE (%s::BIGINT IS NULL OR c.document_id = %s)
+            AND (%s::bigint[] IS NULL OR c.document_id = ANY(%s::bigint[]))
             AND 1 - (c.embedding <=> %s::vector) >= %s
         ORDER BY c.embedding <=> %s::vector ASC
         LIMIT %s;
@@ -66,6 +74,8 @@ async def retrieve_chunks(
                 query_embedding,
                 document_id,
                 document_id,
+                document_ids,
+                document_ids,
                 query_embedding,
                 similarity_threshold,
                 query_embedding,

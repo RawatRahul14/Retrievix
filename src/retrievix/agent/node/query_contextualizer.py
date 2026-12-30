@@ -25,7 +25,7 @@ async def query_contextualizer_node(state: AgentState) -> AgentState:
     context_analysis = state.get("context_analysis")
     recent_messages = state.get("recent_messages", [])
 
-    # Skip rewriting when the query is self-contained.
+    ## === Skip rewriting when the query is self-contained. ===
     if (
         not context_analysis
         or not context_analysis.is_continuation
@@ -33,14 +33,14 @@ async def query_contextualizer_node(state: AgentState) -> AgentState:
     ):
         return state
 
-    # Extract active context information.
+    ## === Extract active context information. ===
     if hasattr(active_context, "model_dump"):
         active_context = active_context.model_dump(mode="json")
 
     topic = active_context.get("topic", "")
     summary = active_context.get("summary", "")
 
-    # Prepare recent conversation history.
+    ## === Prepare recent conversation history. ===
     history = []
     for message in recent_messages:
         if isinstance(message, dict):
@@ -54,7 +54,7 @@ async def query_contextualizer_node(state: AgentState) -> AgentState:
 
     conversation = "\n".join(history)
 
-    # === Prompt ===
+    ## === Prompt ===
     messages = [
         SystemMessage(
             content = """
@@ -91,7 +91,7 @@ async def query_contextualizer_node(state: AgentState) -> AgentState:
         )
     ]
 
-    # === Query Rewriting ===
+    ## === Query Rewriting ===
     result = await llm.ainvoke(messages)
     state["rewritten_query"] = result.rewritten_query.strip()
 

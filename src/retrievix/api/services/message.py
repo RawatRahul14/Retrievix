@@ -57,6 +57,7 @@ class MessageService:
         ## === Initialize Agent State ===
         return {
             "user_id": user_id,
+            "document_ids": await self.repository.get_user_document_ids(user_id),
             "session_id": session_id,
             "message_id": message_id,
             "active_context_id": session.active_context_id,

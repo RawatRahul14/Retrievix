@@ -55,7 +55,7 @@ def build_graph(checkpointer):
 
     workflow = StateGraph(AgentState)
 
-    # === Context Management ===
+    ## === Context Management ===
     workflow.add_node("context_analyzer", context_analyzer_node)
     workflow.add_node("context_discovery", context_discovery_node)
     workflow.add_node("context_selection", context_selection_node)
@@ -70,10 +70,10 @@ def build_graph(checkpointer):
     workflow.add_node("answer_generation", answer_generation_node)
     workflow.add_node("insufficient_evidence", insufficient_evidence_node)
 
-    # === Entry Point ===
+    ## === Entry Point ===
     workflow.set_entry_point("context_analyzer")
 
-    # === Context Management Flow ===
+    ## === Context Management Flow ===
     workflow.add_conditional_edges(
         "context_analyzer",
         route_context_analysis,
@@ -103,7 +103,7 @@ def build_graph(checkpointer):
 
     return workflow.compile(checkpointer = checkpointer)
 
-# === Graph Initialization ===
+## === Graph Initialization ===
 async def initialize_graph(mongo_client: AsyncMongoClient):
 
     checkpointer = AsyncMongoDBSaver(
@@ -113,7 +113,7 @@ async def initialize_graph(mongo_client: AsyncMongoClient):
         writes_collection_name = "retrievix_checkpoint_writes"
     )
 
-    # === Checkpoint Serialization ===
+    ## === Checkpoint Serialization ===
     checkpointer.serde = JsonPlusSerializer(
         allowed_msgpack_modules = [
             ContextNode,

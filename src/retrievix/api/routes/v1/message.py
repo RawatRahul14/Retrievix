@@ -1,5 +1,6 @@
 # === Modules ===
 from uuid import UUID
+
 from fastapi import APIRouter, Request, status, HTTPException
 
 from retrievix.api.schemas.message import SessionMessagesResponse, MessageCreateRequest, MessageSendResponse
@@ -20,13 +21,17 @@ async def get_session_messages(
     session_id: UUID,
     request: Request
 ) -> SessionMessagesResponse:
-
+    """
+    Retrieves all messages belonging to a specific session.
+    """
     try:
+        ## === Retrieve Session Messages ===
         return await request.app.state.message_service.get_session_messages(
             user_id = user_id,
             session_id = session_id
         )
 
+    ## === Handle Missing Session ===
     except ValueError:
         raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND,
@@ -45,8 +50,11 @@ async def send_message(
     payload: MessageCreateRequest,
     request: Request
 ) -> MessageSendResponse:
-
+    """
+    Processes and sends a message within a specific session.
+    """
     try:
+        ## === Process Message ===
         return await request.app.state.message_service.send_message(
             user_id = user_id,
             session_id = session_id,
@@ -54,6 +62,7 @@ async def send_message(
             query = payload.query
         )
 
+    ## === Handle Missing Session or User ===
     except ValueError as error:
         raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND,

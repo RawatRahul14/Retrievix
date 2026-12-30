@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 # === User Memory ===
 class UserMemory(BaseModel):
     user_id: UUID
+    nickname: str | None = None
     created_at: datetime | None = None
     metadata: dict = Field(default_factory = dict)
 

@@ -1,4 +1,3 @@
-
 # === Modules ===
 from uuid import UUID
 
@@ -12,7 +11,6 @@ router = APIRouter(
     tags = ["Sessions"]
 )
 
-
 # === Create Session ===
 @router.post(
     "/users/{user_id}/sessions",
@@ -24,12 +22,16 @@ async def create_session(
     request: Request,
     payload: SessionCreateRequest
 ) -> SessionResponse:
-
+    """
+    Creates a new session for a user.
+    """
+    ## === Create Session ===
     session = await request.app.state.session_service.create_session(
         user_id = user_id,
         title = payload.title
     )
 
+    ## === Prepare Session Response ===
     session_data = session.model_dump()
     session_data["title"] = session.metadata.get("title")
 
@@ -45,18 +47,23 @@ async def get_session(
     session_id: UUID,
     request: Request
 ) -> SessionResponse:
-
+    """
+    Retrieves a session belonging to a specific user.
+    """
+    ## === Retrieve Session ===
     session = await request.app.state.session_service.get_session(
         user_id = user_id,
         session_id = session_id
     )
 
+    ## === Handle Missing Session ===
     if session is None:
         raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND,
             detail = "Session not found."
         )
 
+    ## === Prepare Session Response ===
     session_data = session.model_dump()
     session_data["title"] = session.metadata.get("title")
 
@@ -72,7 +79,10 @@ async def get_user_sessions(
     cursor: str | None = None,
     limit: int = 25
 ) -> dict:
-
+    """
+    Retrieves a paginated list of sessions belonging to a user.
+    """
+    ## === Retrieve Paginated Sessions ===
     return await request.app.state.session_service.list_sessions(
         user_id = user_id,
         cursor = cursor,

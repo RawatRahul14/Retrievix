@@ -11,6 +11,7 @@ class AgentState(TypedDict, total = False):
 
     # === User & Session ===
     user_id: UUID
+    document_ids: list[int]
     session_id: UUID
     active_context_id: UUID | None
     message_id: UUID

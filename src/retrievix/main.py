@@ -16,6 +16,8 @@ from retrievix.api.routes.v1.user import router as user_router
 from retrievix.api.services.user import UserService
 from retrievix.api.services.message import MessageService
 from retrievix.api.routes.v1.message import router as message_router
+from retrievix.api.routes.v1.document import router as document_router
+from retrievix.api.services.document import DocumentService
 
 from retrievix.agent.memory.repository import MemoryRepository
 
@@ -56,6 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.user_service = UserService(memory_repository)
     app.state.session_service = SessionService(memory_repository)
     app.state.message_service = MessageService(memory_repository, graph)
+    app.state.document_service = DocumentService(memory_repository)
     app.state.graph = graph
 
     yield
@@ -102,3 +105,4 @@ app.include_router(
     message_router,
     prefix = "/api/v1"
 )
+app.include_router(document_router, prefix = "/api/v1")

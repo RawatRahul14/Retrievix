@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     debug: bool = True
     log_level: str = "INFO"
     docling_artifacts_path: Path = Path("./models/docling")
+    document_storage_path: Path = Path("./data/documents")
 
     openai_api_key: str = Field(default = "", repr = False)
     openai_model: str = "gpt-4o-mini"

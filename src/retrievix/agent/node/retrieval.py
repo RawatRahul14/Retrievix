@@ -14,7 +14,8 @@ async def retrieval_node(
 
     ## === Retrieving the data ===
     retrieved = await retrieve_context(
-        search_query = search_query
+        search_query = search_query,
+        document_ids = state.get("document_ids", [])
     )
 
     state["retrieved_context"] = retrieved.context_text

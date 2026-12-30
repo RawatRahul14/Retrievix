@@ -17,6 +17,7 @@ async def retrieve_context(
         top_k:int = 20,
         top_n: int = 5,
         document_id: int | None = None,
+        document_ids: list[int] | None = None,
         similarity_threshold: float = 0.6,
         batch_size: int = 4
 ) -> RetrievedContext:
@@ -41,6 +42,7 @@ async def retrieve_context(
             search_query = search_query,
             top_k = top_k,
             document_id = document_id,
+            document_ids = document_ids,
             similarity_threshold = similarity_threshold
         )
 

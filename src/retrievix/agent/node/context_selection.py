@@ -122,11 +122,11 @@ Candidate Contexts:
 {serialize_context(state.get("candidate_contexts", []))}
 """
 
-    # === Deterministic Decision ===
+    ## === Deterministic Decision ===
     analysis = state.get("context_analysis")
     active_context_id = state.get("active_context_id")
 
-        # === First Message Decision ===
+    ## === First Message Decision ===
     if active_context_id is None and not state.get("candidate_contexts"):
 
         selection = ContextSelection(
@@ -156,7 +156,7 @@ Candidate Contexts:
         logger.info("Selected operation: UPDATE")
         return state
 
-    # === LLM Invoke ===
+    ## === LLM Invoke ===
     selection = await model.ainvoke([
         SystemMessage(content = system_prompt),
         HumanMessage(content = human_prompt)
